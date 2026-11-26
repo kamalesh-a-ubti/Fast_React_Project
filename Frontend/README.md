@@ -62,6 +62,7 @@ The frontend already knows how to talk to these endpoints:
 - `PUT /api/v1/todos/{todo_id}` - Update a todo
 - `DELETE /api/v1/todos/{todo_id}` - Make a todo disappear!
 - `POST /api/v1/auth/login` - Validate credentials and return an access token
+- `POST /api/v1/auth/register` - Create credentials and return an access token
 
 ### 🧙‍♂️ The Code Does the Heavy Lifting
 

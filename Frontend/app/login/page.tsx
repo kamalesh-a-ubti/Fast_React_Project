@@ -29,18 +29,21 @@ import { Input } from '@/components/ui/input'
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
   password: z.string().min(1, 'Password is required'),
+  confirmPassword: z.string().optional(),
 })
 
 export default function LoginPage() {
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [mode, setMode] = useState<'login' | 'register'>('login')
 
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       username: '',
       password: '',
+      confirmPassword: '',
     },
   })
 
@@ -49,17 +52,41 @@ export default function LoginPage() {
     setSubmitError('')
 
     try {
-      await axios.post('/api/auth/login', values)
-      toast.success('Login successful')
+      if (mode === 'register' && values.password !== values.confirmPassword) {
+        setSubmitError('Password and confirm password must match')
+        toast.error('Password and confirm password must match')
+        return
+      }
+
+      await axios.post(
+        mode === 'login' ? '/api/auth/login' : '/api/auth/register',
+        {
+          username: values.username,
+          password: values.password,
+        }
+      )
+
+      toast.success(mode === 'login' ? 'Login successful' : 'Account created')
       router.push('/')
       router.refresh()
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 401) {
         setSubmitError('Invalid username or password')
         toast.error('Invalid username or password')
+      } else if (axios.isAxiosError(error) && error.response?.status === 409) {
+        setSubmitError('Username already exists')
+        toast.error('Username already exists')
       } else {
-        setSubmitError('Unable to login. Please try again.')
-        toast.error('Unable to login. Please try again.')
+        setSubmitError(
+          mode === 'login'
+            ? 'Unable to login. Please try again.'
+            : 'Unable to create account. Please try again.'
+        )
+        toast.error(
+          mode === 'login'
+            ? 'Unable to login. Please try again.'
+            : 'Unable to create account. Please try again.'
+        )
       }
     } finally {
       setIsSubmitting(false)
@@ -72,8 +99,12 @@ export default function LoginPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Login</CardTitle>
-          <CardDescription>Sign in to continue</CardDescription>
+          <CardTitle>{mode === 'login' ? 'Login' : 'Create Account'}</CardTitle>
+          <CardDescription>
+            {mode === 'login'
+              ? 'Sign in to continue'
+              : 'Create username and password to continue'}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -110,6 +141,26 @@ export default function LoginPage() {
                 )}
               />
 
+              {mode === 'register' ? (
+                <FormField
+                  control={form.control}
+                  name="confirmPassword"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Confirm Password</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="password"
+                          placeholder="Re-enter password"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ) : null}
+
               {submitError ? (
                 <p className="text-destructive-foreground text-sm">
                   {submitError}
@@ -117,7 +168,28 @@ export default function LoginPage() {
               ) : null}
 
               <Button type="submit" className="w-full" disabled={isSubmitting}>
-                {isSubmitting ? 'Signing in...' : 'Sign in'}
+                {isSubmitting
+                  ? mode === 'login'
+                    ? 'Signing in...'
+                    : 'Creating account...'
+                  : mode === 'login'
+                  ? 'Sign in'
+                  : 'Create account'}
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setSubmitError('')
+                  form.clearErrors()
+                  setMode((prev) => (prev === 'login' ? 'register' : 'login'))
+                }}
+              >
+                {mode === 'login'
+                  ? "Don't have an account? Create one"
+                  : 'Already have an account? Sign in'}
               </Button>
             </form>
           </Form>
