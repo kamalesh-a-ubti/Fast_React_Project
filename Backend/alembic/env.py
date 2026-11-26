@@ -18,6 +18,7 @@ load_dotenv()
 # Import all models for Alembic to detect
 from app.models.base import BaseModel
 from app.models.todo import Todo
+from app.models.user import User
 from app.db.session import Base
 
 # this is the Alembic Config object, which provides

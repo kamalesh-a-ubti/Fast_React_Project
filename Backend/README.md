@@ -68,6 +68,7 @@ uvicorn app.main:app --reload
 - `GET /api/v1/todos/{todo_id}` - Get a specific todo
 - `PUT /api/v1/todos/{todo_id}` - Update a todo
 - `DELETE /api/v1/todos/{todo_id}` - Banish a todo to the void
+- `POST /api/v1/auth/login` - Authenticate with username/password and get JWT
 
 ## 🔧 Environment Variables - Already Set Up!
 
