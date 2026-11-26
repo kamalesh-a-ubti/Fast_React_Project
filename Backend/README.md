@@ -63,11 +63,11 @@ uvicorn app.main:app --reload
 
 ## 🔌 API Endpoints - Ready to Use!
 
-- `GET /api/v1/todos` - Get all your todos
-- `POST /api/v1/todos` - Create a shiny new todo
-- `GET /api/v1/todos/{todo_id}` - Get a specific todo
-- `PUT /api/v1/todos/{todo_id}` - Update a todo
-- `DELETE /api/v1/todos/{todo_id}` - Banish a todo to the void
+- `GET /api/v1/todos` - Get signed-in user's todos
+- `POST /api/v1/todos` - Create a todo for the signed-in user
+- `GET /api/v1/todos/{todo_id}` - Get a specific signed-in user's todo
+- `PUT /api/v1/todos/{todo_id}` - Update a signed-in user's todo
+- `DELETE /api/v1/todos/{todo_id}` - Delete a signed-in user's todo
 - `POST /api/v1/auth/login` - Authenticate with username/password and get JWT
 - `POST /api/v1/auth/register` - Create user credentials and get JWT
 

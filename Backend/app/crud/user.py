@@ -9,6 +9,10 @@ def get_user_by_username(db: Session, username: str) -> Optional[User]:
     return db.query(User).filter(User.username == username).first()
 
 
+def get_user_by_id(db: Session, user_id: int) -> Optional[User]:
+    return db.query(User).filter(User.id == user_id).first()
+
+
 def create_user(db: Session, username: str, password_hash: str) -> User:
     db_user = User(username=username, password_hash=password_hash, is_active=True)
     db.add(db_user)

@@ -46,10 +46,9 @@ const formSchema = z.object({
 
 interface TodoListProps {
   initialTodos: Todo[]
-  id: string
 }
 
-export default function TodoList({ initialTodos, id }: TodoListProps) {
+export default function TodoList({ initialTodos }: TodoListProps) {
   const router = useRouter()
   const [todos, setTodos] = useState<Todo[]>(initialTodos)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -67,7 +66,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
   const handleCreateTodo = async (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true)
     try {
-      const response = await axios.post(`/api/todos?id=${id}`, {
+      const response = await axios.post(`/api/todos`, {
         title: values.title,
         description: values.description || '',
       })
@@ -94,7 +93,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
         )
       )
 
-      await axios.put(`/api/todos/${id}?id=${id}`, {
+      await axios.put(`/api/todos/${id}`, {
         is_completed: !currentStatus,
       })
       toast.success(
@@ -118,7 +117,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
       // Optimistically update the UI
       setTodos((prevTodos) => prevTodos.filter((todo) => todo.id !== id))
 
-      await axios.delete(`/api/todos/${id}?id=${id}`)
+      await axios.delete(`/api/todos/${id}`)
       toast.success('Task deleted')
       router.refresh()
     } catch (error) {
@@ -140,7 +139,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
 
         // Delete each completed todo
         await Promise.all(
-          completedIds.map((id) => axios.delete(`/api/todos/${id}?id=${id}`))
+          completedIds.map((id) => axios.delete(`/api/todos/${id}`))
         )
         toast.success('Completed tasks deleted')
         router.refresh()
@@ -156,7 +155,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
   // Function to refresh todos from the API
   const refreshTodos = async () => {
     try {
-      const response = await axios.get(`/api/todos?id=${id}`)
+      const response = await axios.get(`/api/todos`)
       setTodos(response.data)
     } catch (error) {
       console.error('Error refreshing todos:', error)

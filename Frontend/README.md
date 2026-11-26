@@ -64,6 +64,8 @@ The frontend already knows how to talk to these endpoints:
 - `POST /api/v1/auth/login` - Validate credentials and return an access token
 - `POST /api/v1/auth/register` - Create credentials and return an access token
 
+The app stores the access token in an HTTP-only cookie and scopes tasks per signed-in user.
+
 ### 🧙‍♂️ The Code Does the Heavy Lifting
 
 We've already set up the API integration for you! Check out how clean this is:
