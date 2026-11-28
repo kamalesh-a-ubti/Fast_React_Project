@@ -66,6 +66,72 @@ The frontend already knows how to talk to these endpoints:
 
 The app stores the access token in an HTTP-only cookie and scopes tasks per signed-in user.
 
+### Remember Me (branch `gt-dev-1`)
+
+The login page offers a keyboard-accessible **Remember Me** checkbox. It is
+unchecked on a first visit. After a successful login with it checked, only the
+trimmed username is saved under `rememberedUsername` in this browser's
+`localStorage`. On the next login-page visit, the username is filled and the
+checkbox is checked. Passwords and tokens are never saved by this feature.
+
+Unchecking immediately removes the stored username without clearing the current
+input. A successful login with the option unchecked also removes it. Failed
+logins do not save or replace a username. Registration does not display the
+option or update the preference. Logout does not remove it.
+
+This is a browser-local convenience, not persistent authentication: the existing
+HTTP-only token cookie, expiration, Next.js API routes, and FastAPI backend are
+unchanged. Use it only on a trusted device; it does not synchronize across
+browsers/devices. Clearing site data removes the preference.
+
+#### Design and validation
+
+- Keep the implementation in `app/login/page.tsx`, using the existing Radix
+  checkbox, React Hook Form, Zod, and Sonner notifications.
+- Read storage in a client-side effect to avoid server-rendering/hydration
+  differences. Disable username entry, submission, and mode changes until that
+  initial read finishes.
+- Trim usernames and reject blank/whitespace-only values using the existing
+  schema. Validate saved values before autofill and discard blank saved values.
+- Keep dependencies unchanged and validate login form values inside
+  `app/login/page.tsx` using the existing Zod schema before submitting.
+- Keep password requirements and login/register request payloads unchanged.
+- Catch storage read/write/removal failures locally, log a warning, and show a
+  notification. Storage failures never prevent login or registration. If removal
+  fails, warn the user to clear site data, particularly on shared devices.
+- Show initial storage warnings inline with `role="status"` so they survive
+  client mounting. Keep one Sonner toaster in `app/layout.tsx`, rather than
+  separate login/todo-list toasters, so write/removal warnings survive client
+  navigation after authentication.
+- Disable preference and mode changes during submission so a pending login
+  cannot save a username after the user opts out.
+
+#### Acceptance criteria and manual verification
+
+Use a test account and disable browser-managed credential autofill when checking
+that this feature leaves the password blank.
+
+| Scenario | Expected result |
+| --- | --- |
+| First visit with no stored preference | Username and password blank; Remember Me unchecked. |
+| Valid login with Remember Me checked, then logout/revisit/reload | Username restored, checkbox checked, password not restored by the application. |
+| Close and reopen the browser on the same origin | Username restored if site data has not been cleared. |
+| Uncheck a restored preference before submitting | Stored username removed immediately; current input stays unchanged; reload does not restore it. |
+| Successful login with Remember Me unchecked | No remembered username remains. |
+| Successful login with a different username and Remember Me checked | Previous saved username replaced by the new authenticated username. |
+| Failed login with a new username and Remember Me checked | Existing stored username unchanged; normal login error shown. |
+| Blank or whitespace-only username / blank password | Existing validation messages shown; no login request or saved username. |
+| Saved username is blank or whitespace | Value discarded, option unchecked; warning displayed. |
+| Storage read blocked | Warning displayed; form remains usable with manual username entry. |
+| Storage write/removal blocked | Warning displayed; successful authentication still redirects; removal failure advises clearing site data. |
+| Switch to registration and submit | Checkbox hidden; existing registration/confirmation behavior preserved; stored preference unchanged. |
+| Keyboard Tab/Space and checkbox label click | Checkbox focusable and toggleable with an accessible Remember Me label. |
+| Clear browser site data or use another browser/device | No username supplied by this feature. |
+| Inspect login request and storage | Request still contains only username/password; feature stores only username, never password/token. |
+
+Validation commands (from the frontend directory): `npx tsc --noEmit` and
+`npx eslint app/login/page.tsx`. Use `npm run build` for a production build.
+
 ### 🧙‍♂️ The Code Does the Heavy Lifting
 
 We've already set up the API integration for you! Check out how clean this is:

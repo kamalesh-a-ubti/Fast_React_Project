@@ -1,11 +1,10 @@
 'use client'
 
-import { useState } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
-import { Toaster, toast } from 'sonner'
+import { toast } from 'sonner'
 import * as z from 'zod'
 
 import {
@@ -24,10 +23,13 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 
+const REMEMBERED_USERNAME_KEY = 'rememberedUsername'
+
 const loginSchema = z.object({
-  username: z.string().min(1, 'Username is required'),
+  username: z.string().trim().min(1, 'Username is required'),
   password: z.string().min(1, 'Password is required'),
   confirmPassword: z.string().optional(),
 })
@@ -37,9 +39,11 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [rememberMe, setRememberMe] = useState(false)
+  const [isLoadingPreference, setIsLoadingPreference] = useState(true)
+  const [preferenceWarning, setPreferenceWarning] = useState('')
 
   const form = useForm<z.infer<typeof loginSchema>>({
-    resolver: zodResolver(loginSchema),
     defaultValues: {
       username: '',
       password: '',
@@ -47,12 +51,69 @@ export default function LoginPage() {
     },
   })
 
+  const { setError, setValue } = form
+
+  useEffect(() => {
+    try {
+      const username = localStorage.getItem(REMEMBERED_USERNAME_KEY)
+      if (username !== null) {
+        const result = loginSchema.shape.username.safeParse(username)
+        if (result.success) {
+          setValue('username', result.data)
+          setRememberMe(true)
+        } else {
+          localStorage.removeItem(REMEMBERED_USERNAME_KEY)
+          setPreferenceWarning(
+            'The saved username was invalid. Please enter it again.'
+          )
+        }
+      }
+    } catch (error) {
+      console.warn('Unable to read the remembered username:', error)
+      setPreferenceWarning(
+        'Remember Me is unavailable. Please enter your username.'
+      )
+    } finally {
+      setIsLoadingPreference(false)
+    }
+  }, [setValue])
+
+  const onRememberMeChange = (checked: boolean) => {
+    setRememberMe(checked)
+    if (!checked) {
+      try {
+        localStorage.removeItem(REMEMBERED_USERNAME_KEY)
+      } catch (error) {
+        console.warn('Unable to remove the remembered username:', error)
+        toast.warning(
+          'Unable to remove the saved username. Clear this site\'s browser data on shared devices.'
+        )
+      }
+    }
+  }
+
   const onSubmit = async (values: z.infer<typeof loginSchema>) => {
+    const validationResult = loginSchema.safeParse(values)
+    if (!validationResult.success) {
+      validationResult.error.issues.forEach((issue) => {
+        const field = issue.path[0]
+        if (field === 'username' || field === 'password' || field === 'confirmPassword') {
+          setError(field, { message: issue.message })
+        }
+      })
+      return
+    }
+
+    const sanitizedValues = validationResult.data
+
     setIsSubmitting(true)
     setSubmitError('')
 
     try {
-      if (mode === 'register' && values.password !== values.confirmPassword) {
+      if (
+        mode === 'register' &&
+        sanitizedValues.password !== sanitizedValues.confirmPassword
+      ) {
         setSubmitError('Password and confirm password must match')
         toast.error('Password and confirm password must match')
         return
@@ -61,10 +122,25 @@ export default function LoginPage() {
       await axios.post(
         mode === 'login' ? '/api/auth/login' : '/api/auth/register',
         {
-          username: values.username,
-          password: values.password,
+          username: sanitizedValues.username,
+          password: sanitizedValues.password,
         }
       )
+
+      if (mode === 'login') {
+        try {
+          if (rememberMe) {
+            localStorage.setItem(REMEMBERED_USERNAME_KEY, sanitizedValues.username)
+          } else {
+            localStorage.removeItem(REMEMBERED_USERNAME_KEY)
+          }
+        } catch (error) {
+          console.warn('Unable to update the remembered username:', error)
+          toast.warning(
+            'Signed in, but Remember Me could not be updated. Clear this site\'s browser data on shared devices.'
+          )
+        }
+      }
 
       toast.success(mode === 'login' ? 'Login successful' : 'Account created')
       router.push('/')
@@ -95,8 +171,6 @@ export default function LoginPage() {
 
   return (
     <div className="container mx-auto max-w-md py-16">
-      <Toaster position="top-center" />
-
       <Card>
         <CardHeader>
           <CardTitle>{mode === 'login' ? 'Login' : 'Create Account'}</CardTitle>
@@ -116,7 +190,12 @@ export default function LoginPage() {
                   <FormItem>
                     <FormLabel>Username</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter username" {...field} />
+                      <Input
+                        placeholder="Enter username"
+                        autoComplete="username"
+                        disabled={isLoadingPreference}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -161,13 +240,39 @@ export default function LoginPage() {
                 />
               ) : null}
 
+              {mode === 'login' ? (
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="remember-me"
+                    checked={rememberMe}
+                    onCheckedChange={(checked) =>
+                      onRememberMeChange(checked === true)
+                    }
+                    disabled={isSubmitting || isLoadingPreference}
+                  />
+                  <label htmlFor="remember-me" className="text-sm">
+                    Remember Me
+                  </label>
+                </div>
+              ) : null}
+
+              {preferenceWarning ? (
+                <p role="status" className="text-muted-foreground text-sm">
+                  {preferenceWarning}
+                </p>
+              ) : null}
+
               {submitError ? (
                 <p className="text-destructive-foreground text-sm">
                   {submitError}
                 </p>
               ) : null}
 
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={isSubmitting || isLoadingPreference}
+              >
                 {isSubmitting
                   ? mode === 'login'
                     ? 'Signing in...'
@@ -181,6 +286,7 @@ export default function LoginPage() {
                 type="button"
                 variant="outline"
                 className="w-full"
+                disabled={isSubmitting || isLoadingPreference}
                 onClick={() => {
                   setSubmitError('')
                   form.clearErrors()

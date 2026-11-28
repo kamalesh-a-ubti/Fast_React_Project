@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Todo } from '@/types/todo'
-import { Toaster, toast } from 'sonner'
+import { toast } from 'sonner'
 import axios from 'axios'
 import {
   PlusCircle,
@@ -182,8 +182,6 @@ export default function TodoList({ initialTodos }: TodoListProps) {
 
   return (
     <>
-      <Toaster position="top-center" />
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="h-fit">
           <CardHeader>
