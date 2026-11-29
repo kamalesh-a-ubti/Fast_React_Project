@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Todo } from '@/types/todo'
-import { Toaster, toast } from 'sonner'
+import { toast } from 'sonner'
 import axios from 'axios'
 import {
   PlusCircle,
@@ -46,10 +46,9 @@ const formSchema = z.object({
 
 interface TodoListProps {
   initialTodos: Todo[]
-  id: string
 }
 
-export default function TodoList({ initialTodos, id }: TodoListProps) {
+export default function TodoList({ initialTodos }: TodoListProps) {
   const router = useRouter()
   const [todos, setTodos] = useState<Todo[]>(initialTodos)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -67,7 +66,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
   const handleCreateTodo = async (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true)
     try {
-      const response = await axios.post(`/api/todos?id=${id}`, {
+      const response = await axios.post(`/api/todos`, {
         title: values.title,
         description: values.description || '',
       })
@@ -94,7 +93,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
         )
       )
 
-      await axios.put(`/api/todos/${id}?id=${id}`, {
+      await axios.put(`/api/todos/${id}`, {
         is_completed: !currentStatus,
       })
       toast.success(
@@ -118,7 +117,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
       // Optimistically update the UI
       setTodos((prevTodos) => prevTodos.filter((todo) => todo.id !== id))
 
-      await axios.delete(`/api/todos/${id}?id=${id}`)
+      await axios.delete(`/api/todos/${id}`)
       toast.success('Task deleted')
       router.refresh()
     } catch (error) {
@@ -140,7 +139,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
 
         // Delete each completed todo
         await Promise.all(
-          completedIds.map((id) => axios.delete(`/api/todos/${id}?id=${id}`))
+          completedIds.map((id) => axios.delete(`/api/todos/${id}`))
         )
         toast.success('Completed tasks deleted')
         router.refresh()
@@ -156,7 +155,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
   // Function to refresh todos from the API
   const refreshTodos = async () => {
     try {
-      const response = await axios.get(`/api/todos?id=${id}`)
+      const response = await axios.get(`/api/todos`)
       setTodos(response.data)
     } catch (error) {
       console.error('Error refreshing todos:', error)
@@ -183,8 +182,6 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
 
   return (
     <>
-      <Toaster position="top-center" />
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="h-fit">
           <CardHeader>
@@ -265,9 +262,14 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
                 <CheckCircle className="h-5 w-5" />
                 Your Tasks
               </CardTitle>
-              <div className="flex gap-1">
+              <div
+                role="group"
+                aria-label="Filter tasks"
+                className="flex gap-1"
+              >
                 <Button
                   variant={filter === 'all' ? 'default' : 'outline'}
+                  aria-pressed={filter === 'all'}
                   size="sm"
                   onClick={() => setFilter('all')}
                   className="text-xs h-8"
@@ -276,6 +278,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
                 </Button>
                 <Button
                   variant={filter === 'active' ? 'default' : 'outline'}
+                  aria-pressed={filter === 'active'}
                   size="sm"
                   onClick={() => setFilter('active')}
                   className="text-xs h-8"
@@ -284,6 +287,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
                 </Button>
                 <Button
                   variant={filter === 'completed' ? 'default' : 'outline'}
+                  aria-pressed={filter === 'completed'}
                   size="sm"
                   onClick={() => setFilter('completed')}
                   className="text-xs h-8"
@@ -314,6 +318,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
                       <div className="pt-1">
                         <Checkbox
                           id={`todo-${todo.id}`}
+                          aria-labelledby={`todo-title-${todo.id}`}
                           checked={todo.is_completed}
                           onCheckedChange={() =>
                             handleToggleComplete(todo.id, todo.is_completed)
@@ -322,6 +327,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div
+                          id={`todo-title-${todo.id}`}
                           className={`font-medium ${
                             todo.is_completed
                               ? 'line-through text-muted-foreground'
@@ -353,7 +359,7 @@ export default function TodoList({ initialTodos, id }: TodoListProps) {
                         className="text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">Delete</span>
+                        <span className="sr-only">Delete task: {todo.title}</span>
                       </Button>
                     </div>
                   </div>

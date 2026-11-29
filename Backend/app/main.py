@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import api_router
 from app.core.settings import settings
 from app.db.session import engine, Base
+from app.models.todo import Todo  # noqa: F401
+from app.models.user import User  # noqa: F401
 
 # Create tables in the database
 Base.metadata.create_all(bind=engine)

@@ -63,11 +63,34 @@ uvicorn app.main:app --reload
 
 ## 🔌 API Endpoints - Ready to Use!
 
-- `GET /api/v1/todos` - Get all your todos
-- `POST /api/v1/todos` - Create a shiny new todo
-- `GET /api/v1/todos/{todo_id}` - Get a specific todo
-- `PUT /api/v1/todos/{todo_id}` - Update a todo
-- `DELETE /api/v1/todos/{todo_id}` - Banish a todo to the void
+- `GET /api/v1/todos` - Get signed-in user's todos
+- `POST /api/v1/todos` - Create a todo for the signed-in user
+- `GET /api/v1/todos/{todo_id}` - Get a specific signed-in user's todo
+- `PUT /api/v1/todos/{todo_id}` - Update a signed-in user's todo
+- `DELETE /api/v1/todos/{todo_id}` - Delete a signed-in user's todo
+- `POST /api/v1/auth/login` - Authenticate with username/password and get JWT
+- `POST /api/v1/auth/register` - Create user credentials and get JWT
+
+### Todo title validation
+
+Todo titles are limited to 255 characters, matching the PostgreSQL column.
+Create and update requests with longer titles receive HTTP 422 validation
+errors before database operations run. Valid titles are preserved without
+trimming, and updates can still omit the title.
+
+### Running regression tests
+
+From the backend directory, with the dependencies installed:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+These tests need no database or running API. They cover create and update
+titles at 0, 1, 254, and 255 characters, rejection at 256 and 1,000 characters,
+Unicode character boundaries, and non-string input. They also verify unchanged
+whitespace, required create titles, defaults, and partial-update behavior,
+including omitted fields, explicit nulls, and `is_completed=False`.
 
 ## 🔧 Environment Variables - Already Set Up!
 
