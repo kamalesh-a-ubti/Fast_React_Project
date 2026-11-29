@@ -262,9 +262,14 @@ export default function TodoList({ initialTodos }: TodoListProps) {
                 <CheckCircle className="h-5 w-5" />
                 Your Tasks
               </CardTitle>
-              <div className="flex gap-1">
+              <div
+                role="group"
+                aria-label="Filter tasks"
+                className="flex gap-1"
+              >
                 <Button
                   variant={filter === 'all' ? 'default' : 'outline'}
+                  aria-pressed={filter === 'all'}
                   size="sm"
                   onClick={() => setFilter('all')}
                   className="text-xs h-8"
@@ -273,6 +278,7 @@ export default function TodoList({ initialTodos }: TodoListProps) {
                 </Button>
                 <Button
                   variant={filter === 'active' ? 'default' : 'outline'}
+                  aria-pressed={filter === 'active'}
                   size="sm"
                   onClick={() => setFilter('active')}
                   className="text-xs h-8"
@@ -281,6 +287,7 @@ export default function TodoList({ initialTodos }: TodoListProps) {
                 </Button>
                 <Button
                   variant={filter === 'completed' ? 'default' : 'outline'}
+                  aria-pressed={filter === 'completed'}
                   size="sm"
                   onClick={() => setFilter('completed')}
                   className="text-xs h-8"
@@ -311,6 +318,7 @@ export default function TodoList({ initialTodos }: TodoListProps) {
                       <div className="pt-1">
                         <Checkbox
                           id={`todo-${todo.id}`}
+                          aria-labelledby={`todo-title-${todo.id}`}
                           checked={todo.is_completed}
                           onCheckedChange={() =>
                             handleToggleComplete(todo.id, todo.is_completed)
@@ -319,6 +327,7 @@ export default function TodoList({ initialTodos }: TodoListProps) {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div
+                          id={`todo-title-${todo.id}`}
                           className={`font-medium ${
                             todo.is_completed
                               ? 'line-through text-muted-foreground'
@@ -350,7 +359,7 @@ export default function TodoList({ initialTodos }: TodoListProps) {
                         className="text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">Delete</span>
+                        <span className="sr-only">Delete task: {todo.title}</span>
                       </Button>
                     </div>
                   </div>

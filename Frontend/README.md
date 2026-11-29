@@ -66,6 +66,27 @@ The frontend already knows how to talk to these endpoints:
 
 The app stores the access token in an HTTP-only cookie and scopes tasks per signed-in user.
 
+### Accessible task controls
+
+Task completion checkboxes use the visible task title as their accessible name.
+Icon-only delete buttons announce `Delete task: <title>`. The task filters form
+a named `Filter tasks` group, and `aria-pressed` identifies the selected filter.
+These changes do not alter task requests, filtering, or visible button labels.
+
+Manual verification with at least one active and one completed task:
+
+- Inspect the accessibility tree or use a screen reader: each task checkbox
+  announces its title and checked state, and each delete button names its task.
+- Tab to a task checkbox and press Space; confirm its checked state changes.
+- Tab to All, Active, and Completed and activate each with Enter or Space.
+  Confirm only the selected filter is pressed and the visible tasks match it.
+- Delete a disposable task and confirm the existing deletion behavior remains.
+- Check empty lists and duplicate titles: controls still reference the correct
+  task through unique IDs, and filters remain keyboard accessible.
+
+Run `npx eslint components/todo-list.tsx`, `npx tsc --noEmit`, and
+`npm run build` from `Frontend` before submitting a UI change.
+
 ### Remember Me (branch `gt-dev-1`)
 
 The login page offers a keyboard-accessible **Remember Me** checkbox. It is
