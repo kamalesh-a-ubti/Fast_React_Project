@@ -71,6 +71,27 @@ uvicorn app.main:app --reload
 - `POST /api/v1/auth/login` - Authenticate with username/password and get JWT
 - `POST /api/v1/auth/register` - Create user credentials and get JWT
 
+### Todo title validation
+
+Todo titles are limited to 255 characters, matching the PostgreSQL column.
+Create and update requests with longer titles receive HTTP 422 validation
+errors before database operations run. Valid titles are preserved without
+trimming, and updates can still omit the title.
+
+### Running regression tests
+
+From the backend directory, with the dependencies installed:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+These tests need no database or running API. They cover create and update
+titles at 0, 1, 254, and 255 characters, rejection at 256 and 1,000 characters,
+Unicode character boundaries, and non-string input. They also verify unchanged
+whitespace, required create titles, defaults, and partial-update behavior,
+including omitted fields, explicit nulls, and `is_completed=False`.
+
 ## 🔧 Environment Variables - Already Set Up!
 
 Everything's pre-configured in the `.env` file:

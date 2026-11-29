@@ -1,10 +1,13 @@
-from pydantic import BaseModel
-from typing import Optional
 from datetime import datetime
+from typing import Annotated, Optional
+
+from pydantic import BaseModel, Field
+
+TodoTitle = Annotated[str, Field(max_length=255)]
 
 # Base Todo schema with common attributes
 class TodoBase(BaseModel):
-    title: str
+    title: TodoTitle
     description: Optional[str] = None
     is_completed: bool = False
 
@@ -14,7 +17,7 @@ class TodoCreate(TodoBase):
 
 # Schema for updating an existing Todo
 class TodoUpdate(BaseModel):
-    title: Optional[str] = None
+    title: Optional[TodoTitle] = None
     description: Optional[str] = None
     is_completed: Optional[bool] = None
 
